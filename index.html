@@ -7,7 +7,7 @@
     <style>
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%;
-            background-color: #f2f2f2; color: #ffffff;
+            background-color: #f2f2f2; color: #c4c2c2;
             font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans JP", "Noto Sans KR", sans-serif;
             overflow: hidden; display: flex; justify-content: center; align-items: center;
             user-select: none; -webkit-user-select: none; touch-action: manipulation;
@@ -22,7 +22,6 @@
             font-weight: bold;
             pointer-events: none;
             white-space: nowrap;
-            /* 慢慢向上移動並淡出 */
             animation: floatUpFade 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .ripple {
@@ -77,9 +76,8 @@
             { text: "喔", file: "oh2.mp3" },
             { text: "噢？", file: "oh3.mp3" },
             { text: "哦⋯⋯", file: "oh4.mp3" },
-            { text: "おお", file: "oh5.mp3" },
-            { text: "오", file: "oh6.mp3" },
-            { text: "¡Oh!", file: "oh7.mp3" }
+            { text: "おおっ", file: "oh5.mp3" },
+            { text: "Oh!", file: "oh7.mp3" },
         ];
 
         const loadedPairs = pairedPool.map(item => {
@@ -115,7 +113,6 @@
             const randomSize = (Math.random() * 1.3 + 1.8).toFixed(2);
             const randomHue = Math.floor(Math.random() * 360);
 
-            // 螢光色計算：高飽和度 (100%)、高亮度 (65%) 的霓虹光暈
             const neonColor = `hsl(${randomHue}, 100%, 65%)`;
 
             const ripple = document.createElement('div');
@@ -132,8 +129,6 @@
             el.style.left = `${x}px`;
             el.style.top = `${y}px`;
             el.style.fontSize = `${randomSize}rem`;
-            
-            // 核心技巧：文字本體用極亮的白光色，外圍疊加 4 層不同半徑的螢光陰影
             el.style.color = '#ffffff';
             el.style.textShadow = `
                 0 0 5px #ffffff,
