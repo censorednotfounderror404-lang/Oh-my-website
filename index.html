@@ -7,36 +7,63 @@
     <style>
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%;
-            background-color: #121212; color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #111111; color: #ffffff;
+            font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans JP", "Noto Sans KR", sans-serif;
             overflow: hidden; display: flex; justify-content: center; align-items: center;
             user-select: none; -webkit-user-select: none; touch-action: manipulation;
+            cursor: pointer;
         }
         #center-text {
-            font-size: 8rem; font-weight: bold; color: rgba(255, 255, 255, 0.15);
-            pointer-events: none; transition: transform 0.1s;
+            font-size: 7rem; font-weight: bold; color: rgba(255, 255, 255, 0.12);
+            pointer-events: none; transition: transform 0.12s ease-out;
         }
         .floating-word {
-            position: absolute; font-size: 2.5rem; font-weight: bold;
-            animation: fadeOutUp 1.2s forwards ease-out; pointer-events: none;
-            white-space: nowrap; text-shadow: 0 0 10px rgba(255,255,255,0.6);
+            position: absolute;
+            font-weight: bold;
+            pointer-events: none;
+            white-space: nowrap;
+            text-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+            /* 慢慢向上移動並淡出：總時長 2.2 秒，先浮現、緩慢上升、再平滑淡出 */
+            animation: floatUpFade 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .ripple {
-            position: absolute; border: 2px solid rgba(255,255,255,0.4);
-            border-radius: 50%; pointer-events: none;
-            animation: rippleEffect 0.6s forwards ease-out;
+            position: absolute;
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rippleEffect 0.7s ease-out forwards;
         }
-        @keyframes fadeOutUp {
-            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8) translateY(0); }
-            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3) translateY(-80px); }
+        @keyframes floatUpFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9) translateY(0px);
+            }
+            15% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) translateY(-18px);
+            }
+            45% {
+                opacity: 0.9;
+                transform: translate(-50%, -50%) scale(1.06) translateY(-55px);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.15) translateY(-120px);
+            }
         }
         @keyframes rippleEffect {
-            0% { width: 0; height: 0; opacity: 1; transform: translate(-50%, -50%); }
-            100% { width: 120px; height: 120px; opacity: 0; transform: translate(-50%, -50%); }
+            0% {
+                width: 0; height: 0; opacity: 0.9;
+                transform: translate(-50%, -50%);
+            }
+            100% {
+                width: 110px; height: 110px; opacity: 0;
+                transform: translate(-50%, -50%);
+            }
         }
         #hint {
-            position: absolute; bottom: 40px; font-size: 0.9rem; color: #666;
-            letter-spacing: 2px; pointer-events: none;
+            position: absolute; bottom: 40px; font-size: 0.9rem; color: #555555;
+            letter-spacing: 3px; pointer-events: none;
         }
     </style>
 </head>
@@ -45,56 +72,70 @@
     <div id="hint">點擊任意空白處</div>
 
     <script>
-        // 同音/近音字庫
-        const words = [
-            "哦", "喔", "噢", "嗷", "噢...", "嚄", "噢？", 
-            "喔！", "哦～", "噢～", "喔喔", "哦喔", "呃", "哦？"
+        const pairedPool = [
+            { text: "哦", file: "oh1.mp3" },
+            { text: "喔", file: "oh2.mp3" },
+            { text: "噢？", file: "oh3.mp3" },
+            { text: "哦⋯⋯", file: "oh4.mp3" },
+            { text: "嚄！", file: "oh5.mp3" },
+            { text: "おお", file: "oh6.mp3" },
+            { text: "오", file: "oh7.mp3" },
+            { text: "¡Oh!", file: "oh8.mp3" }
         ];
 
-        // 語音合成 (Web Speech Synthesis - 手機原生免載音頻檔)
-        function playSound(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel(); // 斷點連發
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'zh-CN'; // 或 'zh-HK'
-                utterance.pitch = 1.0;
-                utterance.rate = 1.1;
-                window.speechSynthesis.speak(utterance);
+        const loadedPairs = pairedPool.map(item => {
+            const audio = new Audio(item.file);
+            audio.preload = 'auto';
+            return { text: item.text, audio: audio };
+        });
+
+        let lastIndex = -1;
+
+        function pickRandomIndex(length, avoidIndex) {
+            if (length <= 1) return 0;
+            let idx = Math.floor(Math.random() * length);
+            if (idx === avoidIndex) {
+                idx = (idx + 1) % length;
             }
+            return idx;
         }
 
         document.body.addEventListener('pointerdown', (e) => {
+            if (loadedPairs.length === 0) return;
+
             const x = e.clientX;
             const y = e.clientY;
-            
-            // 隨機選一個字
-            const randomWord = words[Math.floor(Math.random() * words.length)];
-            
-            // 播放聲音
-            playSound(randomWord.replace(/[…～！？]/g, ''));
 
-            // 產生擴散漣漪
+            const idx = pickRandomIndex(loadedPairs.length, lastIndex);
+            lastIndex = idx;
+            const selected = loadedPairs[idx];
+
+            selected.audio.currentTime = 0;
+            selected.audio.play().catch(err => console.log("播放需使用者互動:", err));
+
+            const randomSize = (Math.random() * 1.3 + 1.8).toFixed(2);
+            const randomHue = Math.floor(Math.random() * 360);
+
             const ripple = document.createElement('div');
             ripple.className = 'ripple';
             ripple.style.left = `${x}px`;
             ripple.style.top = `${y}px`;
             document.body.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 600);
+            setTimeout(() => ripple.remove(), 700);
 
-            // 產生飄浮文字
             const el = document.createElement('div');
             el.className = 'floating-word';
             el.style.left = `${x}px`;
             el.style.top = `${y}px`;
-            el.style.color = `hsl(${Math.random() * 40 + 190}, 80%, 75%)`; // 冰藍、白、青色系
-            el.innerText = randomWord;
+            el.style.fontSize = `${randomSize}rem`;
+            el.style.color = `hsl(${randomHue}, 75%, 78%)`;
+            el.innerText = selected.text;
             document.body.appendChild(el);
-            setTimeout(() => el.remove(), 1200);
+            setTimeout(() => el.remove(), 2200);
 
-            // 中心微震
             const center = document.getElementById('center-text');
             center.style.transform = 'scale(1.05)';
-            setTimeout(() => center.style.transform = 'scale(1)', 100);
+            setTimeout(() => center.style.transform = 'scale(1)', 120);
         });
     </script>
 </body>
